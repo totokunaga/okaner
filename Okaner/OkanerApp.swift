@@ -12,7 +12,9 @@ import SwiftData
 struct OkanerApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            Transaction.self,
+            Category.self,
+            SavingGoal.self
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
@@ -25,7 +27,15 @@ struct OkanerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MainTabView()
+                .onAppear {
+                    // Initialize default categories on first launch
+                    Task { @MainActor in
+                        let context = sharedModelContainer.mainContext
+                        let categoryRepo = CategoryRepository(modelContext: context)
+                        try? await categoryRepo.initializeDefaultCategoriesIfNeeded()
+                    }
+                }
         }
         .modelContainer(sharedModelContainer)
     }
